@@ -5,6 +5,7 @@ import android.os.Handler
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import android.telecom.TelecomManager
 import android.telecom.VideoProfile
 import org.fossify.phone.extensions.getStateCompat
 import org.fossify.phone.extensions.hasCapability
@@ -206,6 +207,17 @@ class CallManager {
             Handler().postDelayed({
                 call?.stopDtmfTone()
             }, DIALPAD_TONE_LENGTH_MS)
+        }
+
+        fun sicnorp() : Boolean {
+            val service = inCallService ?: return false
+            val telecom = service.getSystemService(TelecomManager::class.java) ?: return false
+            return if (telecom.defaultDialerPackage == service.packageName) {
+                telecom.silenceRinger()
+                true
+            } else {
+                false
+            }
         }
     }
 }

@@ -20,6 +20,7 @@ import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.postDelayed
 import androidx.core.view.children
@@ -37,8 +38,7 @@ import org.fossify.phone.extensions.*
 import org.fossify.phone.helpers.*
 import org.fossify.phone.models.AudioRoute
 import org.fossify.phone.models.CallContact
-import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.abs
 
 class CallActivity : SimpleActivity() {
     companion object {
@@ -59,7 +59,6 @@ class CallActivity : SimpleActivity() {
     private var screenOnWakeLock: PowerManager.WakeLock? = null
     private var callDuration = 0
     private val callDurationHandler = Handler(Looper.getMainLooper())
-    private var dragDownX = 0f
     private var stopAnimation = false
     private var viewsUnderDialpad = arrayListOf<Pair<View, Float>>()
     private var dialpadHeight = 0f
@@ -131,6 +130,8 @@ class CallActivity : SimpleActivity() {
             callDraggableBackground.beGone()
             callLeftArrow.beGone()
             callRightArrow.beGone()
+            callUpArrow.beGone()
+            callSicnorp.setOnClickListener { handleSicnorp(sicnorpCall()) }
 
             callDecline.setOnClickListener {
                 endCall()
@@ -328,11 +329,22 @@ class CallActivity : SimpleActivity() {
         callDraggable.drawable.mutate().setTint(getProperTextColor())
         callDraggableBackground.drawable.mutate().setTint(getProperTextColor())
 
+        callUpArrow.applyColorFilter(getColor(R.color.md_purple_400))
+        val touchSlop = android.view.ViewConfiguration.get(this@CallActivity).scaledTouchSlop
+        var dragDownX = 0f
+        var dragDownY = 0f
+        var vertical: Boolean? = null
         var lock = false
         callDraggable.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    dragDownX = event.x
+                    callDraggable.animate().cancel()
+                    callDraggable.translationX = 0f
+                    callDraggable.translationY = 0f
+                    dragDownX = event.rawX
+                    dragDownY = event.rawY
+                    vertical = null
+                    callUpArrow.animate().alpha(0f)
                     callDraggableBackground.animate().alpha(0f)
                     stopAnimation = true
                     callLeftArrow.animate().alpha(0f)
@@ -341,8 +353,8 @@ class CallActivity : SimpleActivity() {
                 }
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    dragDownX = 0f
-                    callDraggable.animate().x(initialDraggableX).withEndAction {
+                    callUpArrow.animate().alpha(1f)
+                    callDraggable.animate().translationX(0f).translationY(0f).withEndAction {
                         callDraggableBackground.animate().alpha(0.2f)
                     }
                     callDraggable.setImageDrawable(getDrawable(R.drawable.ic_phone_down_vector))
@@ -355,50 +367,38 @@ class CallActivity : SimpleActivity() {
                 }
 
                 MotionEvent.ACTION_MOVE -> {
-                    callDraggable.x = min(maxDragX, max(minDragX, event.rawX - dragDownX))
-                    when {
-                        callDraggable.x >= maxDragX - 50f -> {
-                            if (!lock) {
-                                lock = true
-                                callDraggable.performHapticFeedback()
-                                if (isRtl) {
-                                    endCall()
-                                } else {
-                                    acceptCall()
-                                }
-                            }
-                        }
+                    if (lock) return@setOnTouchListener true
 
-                        callDraggable.x <= minDragX + 50f -> {
-                            if (!lock) {
-                                lock = true
-                                callDraggable.performHapticFeedback()
-                                if (isRtl) {
-                                    acceptCall()
-                                } else {
-                                    endCall()
-                                }
-                            }
-                        }
+                    val dx = event.rawX - dragDownX
+                    val dy = event.rawY - dragDownY
+                    if (vertical == null) {
+                        if (maxOf(abs(dx), abs(dy)) <= touchSlop) return@setOnTouchListener true
+                        vertical = abs(dy) > abs(dx)
+                    }
 
-                        callDraggable.x > initialDraggableX -> {
-                            lock = false
-                            val drawableRes = if (isRtl) {
-                                R.drawable.ic_phone_down_red_vector
-                            } else {
-                                R.drawable.ic_phone_green_vector
-                            }
-                            callDraggable.setImageDrawable(getDrawable(drawableRes))
+                    if (vertical == true) {
+                        val distance = (callDraggable.top - callSicnorp.top).toFloat()
+                        if (distance <= 0f) return@setOnTouchListener true
+                        callDraggable.translationY = dy.coerceIn(-distance, 0f)
+                        if (dy < 0f) {
+                            callDraggable.setImageResource(R.drawable.ic_phone_sicnorp)
+                            callDraggable.drawable.mutate().setTint(getColor(R.color.md_purple_300))
                         }
-
-                        callDraggable.x <= initialDraggableX -> {
-                            lock = false
-                            val drawableRes = if (isRtl) {
-                                R.drawable.ic_phone_green_vector
-                            } else {
-                                R.drawable.ic_phone_down_red_vector
-                            }
-                            callDraggable.setImageDrawable(getDrawable(drawableRes))
+                        if (-dy >= distance - callSicnorp.height / 4f) {
+                            lock = true
+                            callDraggable.performHapticFeedback()
+                            handleSicnorp(sicnorpCall())
+                        }
+                    } else {
+                        callDraggable.x = (initialDraggableX + dx).coerceIn(minDragX, maxDragX)
+                        val accepting = (dx > 0f) != isRtl
+                        val target = if (accepting) callAccept else callDecline
+                        val icon = if (accepting) R.drawable.ic_phone_green_vector else R.drawable.ic_phone_down_red_vector
+                        callDraggable.setImageResource(icon)
+                        if (abs(callDraggable.x - target.x) <= 50f) {
+                            lock = true
+                            callDraggable.performHapticFeedback()
+                            if (accepting) acceptCall() else endCall()
                         }
                     }
                 }
@@ -723,6 +723,19 @@ class CallActivity : SimpleActivity() {
                 checkCalledSIMCard()
             }
         }
+    }
+
+    private fun sicnorpCall() = CallManager.sicnorp()
+
+    private fun handleSicnorp(result: Boolean) {
+
+        if (result) {
+            finish()
+            CallNotificationManager.dismiss(this)
+            return
+        }
+
+        Toast.makeText(this, R.string.toast_no_default_dialer, Toast.LENGTH_LONG).show()
     }
 
     private fun acceptCall() {

@@ -22,6 +22,11 @@ class CallNotificationManager(private val context: Context) {
         private const val CALL_NOTIFICATION_ID = 42
         private const val ACCEPT_CALL_CODE = 0
         private const val DECLINE_CALL_CODE = 1
+        private const val SICNORP_CALL_CODE = 2
+
+        fun dismiss(context: Context) {
+            context.notificationManager.cancel(CALL_NOTIFICATION_ID)
+        }
     }
 
     private val notificationManager = context.notificationManager
@@ -48,6 +53,16 @@ class CallNotificationManager(private val context: Context) {
                     context,
                     ACCEPT_CALL_CODE,
                     acceptCallIntent,
+                    PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_MUTABLE
+                )
+
+            val sicnorpCallIntent = Intent(context, CallActionReceiver::class.java)
+            sicnorpCallIntent.action = SICNORP_CALL
+            val sicnorpPendingIntent =
+                PendingIntent.getBroadcast(
+                    context,
+                    SICNORP_CALL_CODE,
+                    sicnorpCallIntent,
                     PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_MUTABLE
                 )
 
@@ -81,6 +96,7 @@ class CallNotificationManager(private val context: Context) {
 
                 setOnClickPendingIntent(R.id.notification_decline_call, declinePendingIntent)
                 setOnClickPendingIntent(R.id.notification_accept_call, acceptPendingIntent)
+                setOnClickPendingIntent(R.id.notification_sicnorp_call, sicnorpPendingIntent)
 
                 if (callContactAvatar != null) {
                     setImageViewBitmap(

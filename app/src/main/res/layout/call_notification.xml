@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/notification_holder"
     android:layout_width="match_parent"
@@ -48,6 +49,15 @@
             android:background="@drawable/ripple_background"
             android:padding="@dimen/small_margin"
             android:src="@drawable/ic_phone_down_red_vector" />
+
+        <ImageView
+            android:id="@+id/notification_sicnorp_call"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/call_notification_button_size"
+            android:layout_weight="1"
+            android:background="@drawable/ripple_background"
+            android:padding="@dimen/small_margin"
+            android:src="@drawable/ic_phone_sicnorp_purple" />
 
         <ImageView
             android:id="@+id/notification_accept_call"
