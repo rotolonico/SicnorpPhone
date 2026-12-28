@@ -1,7 +1,7 @@
 # Sicnorp Phone
 A fork of [Fossify Phone](https://github.com/FossifyOrg/Phone) that allows you to sicnorp your calls!
 
-<img alt="Logo" src="graphics/sicnorp.png"/>
+<img alt="Logo" src="graphics/sicnorp.png" height="480" />
 
 
 ### 🟣 SICNORP
